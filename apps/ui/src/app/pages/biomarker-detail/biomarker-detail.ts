@@ -1,4 +1,5 @@
-import { Component, inject, signal, ElementRef, viewChild, OnInit } from '@angular/core';
+import { Component, inject, signal, ElementRef, viewChild, OnInit, OnDestroy, effect } from '@angular/core';
+import { Chart, LineController, LineElement, PointElement, LinearScale, CategoryScale, Filler, Tooltip, Legend } from 'chart.js';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
@@ -117,7 +118,9 @@ import { AddReadingDialogComponent } from './add-reading-dialog';
               <mat-card-title>Trend</mat-card-title>
             </mat-card-header>
             <mat-card-content>
-              <canvas #chartCanvas width="700" height="300"></canvas>
+              <div class="chart-container">
+                <canvas #chartCanvas></canvas>
+              </div>
             </mat-card-content>
           </mat-card>
         }
@@ -255,7 +258,9 @@ import { AddReadingDialogComponent } from './add-reading-dialog';
     }
     .positive { color: #f44336; }
     .negative { color: #4caf50; }
-    .chart-card canvas {
+    .chart-container {
+      position: relative;
+      height: 300px;
       width: 100%;
     }
     table { width: 100%; }
@@ -264,10 +269,11 @@ import { AddReadingDialogComponent } from './add-reading-dialog';
     .status-low { color: #2196f3; font-size: 16px; width: 16px; height: 16px; vertical-align: middle; }
   `,
 })
-export class BiomarkerDetailComponent implements OnInit {
+export class BiomarkerDetailComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private api = inject(ApiService);
   private dialog = inject(MatDialog);
+  private chart: Chart | null = null;
 
   chartCanvas = viewChild<ElementRef>('chartCanvas');
   data = signal<any>(null);
@@ -278,8 +284,16 @@ export class BiomarkerDetailComponent implements OnInit {
   editCategory = '';
   editDescription = '';
 
+  constructor() {
+    Chart.register(LineController, LineElement, PointElement, LinearScale, CategoryScale, Filler, Tooltip, Legend);
+  }
+
   ngOnInit() {
     this.loadData();
+  }
+
+  ngOnDestroy() {
+    this.chart?.destroy();
   }
 
   loadData() {
@@ -322,80 +336,93 @@ export class BiomarkerDetailComponent implements OnInit {
     const canvas = this.chartCanvas()?.nativeElement as HTMLCanvasElement;
     if (!canvas || !this.data()?.readings?.length) return;
 
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    this.chart?.destroy();
 
     const readings = [...this.data()!.readings].reverse();
+    const labels = readings.map((r: any) =>
+      new Date(r.reading_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: '2-digit' })
+    );
     const values = readings.map((r: any) => r.value);
-    const minVal = Math.min(...values) * 0.9;
-    const maxVal = Math.max(...values) * 1.1;
-    const range = maxVal - minVal || 1;
+    const unit = this.data()!.biomarker.unit || '';
 
-    const padding = { top: 20, right: 20, bottom: 40, left: 60 };
-    const w = canvas.width - padding.left - padding.right;
-    const h = canvas.height - padding.top - padding.bottom;
-
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    // Reference range band
     const refMin = readings[0]?.reference_min;
     const refMax = readings[0]?.reference_max;
+
+    const datasets: any[] = [
+      {
+        label: this.data()!.biomarker.display_name,
+        data: values,
+        borderColor: '#3f51b5',
+        backgroundColor: '#3f51b5',
+        pointRadius: 4,
+        pointHoverRadius: 6,
+        tension: 0.3,
+        order: 1,
+      },
+    ];
+
     if (refMin != null && refMax != null) {
-      const y1 = padding.top + h - ((refMax - minVal) / range) * h;
-      const y2 = padding.top + h - ((refMin - minVal) / range) * h;
-      ctx.fillStyle = 'rgba(76, 175, 80, 0.1)';
-      ctx.fillRect(padding.left, y1, w, y2 - y1);
+      datasets.push(
+        {
+          label: 'Ref Max',
+          data: readings.map(() => refMax),
+          borderColor: 'transparent',
+          backgroundColor: 'rgba(76, 175, 80, 0.1)',
+          pointRadius: 0,
+          fill: '+1',
+          order: 2,
+        },
+        {
+          label: 'Ref Min',
+          data: readings.map(() => refMin),
+          borderColor: 'transparent',
+          pointRadius: 0,
+          fill: false,
+          order: 2,
+        },
+      );
     }
 
-    // Grid lines
-    ctx.strokeStyle = '#e0e0e0';
-    ctx.lineWidth = 0.5;
-    for (let i = 0; i <= 4; i++) {
-      const y = padding.top + (h / 4) * i;
-      ctx.beginPath();
-      ctx.moveTo(padding.left, y);
-      ctx.lineTo(padding.left + w, y);
-      ctx.stroke();
+    const allValues = [...values, ...(refMin != null ? [refMin] : []), ...(refMax != null ? [refMax] : [])];
+    const dataMin = Math.min(...allValues);
+    const dataMax = Math.max(...allValues);
+    const padding = (dataMax - dataMin) * 0.1 || 1;
 
-      const val = maxVal - (range / 4) * i;
-      ctx.fillStyle = '#999';
-      ctx.font = '11px sans-serif';
-      ctx.textAlign = 'right';
-      ctx.fillText(val.toFixed(1), padding.left - 8, y + 4);
-    }
-
-    // Data line
-    ctx.strokeStyle = '#3f51b5';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    values.forEach((val: number, i: number) => {
-      const x = padding.left + (i / (values.length - 1 || 1)) * w;
-      const y = padding.top + h - ((val - minVal) / range) * h;
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-    ctx.stroke();
-
-    // Data points
-    values.forEach((val: number, i: number) => {
-      const x = padding.left + (i / (values.length - 1 || 1)) * w;
-      const y = padding.top + h - ((val - minVal) / range) * h;
-      ctx.fillStyle = '#3f51b5';
-      ctx.beginPath();
-      ctx.arc(x, y, 4, 0, Math.PI * 2);
-      ctx.fill();
-    });
-
-    // X-axis labels
-    ctx.fillStyle = '#999';
-    ctx.font = '10px sans-serif';
-    ctx.textAlign = 'center';
-    readings.forEach((r: any, i: number) => {
-      if (i % Math.ceil(readings.length / 6) === 0 || i === readings.length - 1) {
-        const x = padding.left + (i / (readings.length - 1 || 1)) * w;
-        const date = new Date(r.reading_date);
-        ctx.fillText(date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), x, canvas.height - 10);
-      }
+    this.chart = new Chart(canvas, {
+      type: 'line',
+      data: { labels, datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              title: (items) => items[0]?.label || '',
+              label: (item) => {
+                if (item.datasetIndex !== 0) return '';
+                const val = item.parsed.y!;
+                let text = `${val} ${unit}`;
+                if (refMin != null && refMax != null) {
+                  text += val < refMin! ? ' (Low)' : val > refMax! ? ' (High)' : ' (Normal)';
+                }
+                return text;
+              },
+            },
+            filter: (item) => item.datasetIndex === 0,
+          },
+        },
+        scales: {
+          y: {
+            min: dataMin - padding,
+            max: dataMax + padding,
+            grid: { color: '#e0e0e0' },
+          },
+          x: {
+            grid: { display: false },
+          },
+        },
+      },
     });
   }
 
