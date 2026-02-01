@@ -55,9 +55,8 @@ import { UploadDialogComponent } from '../shared/upload-dialog';
       </mat-sidenav>
       <mat-sidenav-content class="main-content">
         <mat-toolbar color="primary">
-          <span>{{ getPageTitle() }}</span>
+          <span>Welcome, {{ auth.user()?.name || 'User' }}</span>
           <span class="spacer"></span>
-          <span class="user-name">{{ auth.user()?.name || auth.user()?.email }}</span>
         </mat-toolbar>
         <div class="content">
           <router-outlet />
@@ -107,10 +106,7 @@ import { UploadDialogComponent } from '../shared/upload-dialog';
     .spacer {
       flex: 1;
     }
-    .user-name {
-      font-size: 14px;
-    }
-    .active {
+.active {
       background: rgba(63, 81, 181, 0.08) !important;
     }
   `,
@@ -118,10 +114,6 @@ import { UploadDialogComponent } from '../shared/upload-dialog';
 export class LayoutComponent {
   auth = inject(AuthService);
   private dialog = inject(MatDialog);
-
-  getPageTitle(): string {
-    return 'HealthBoard';
-  }
 
   openUploadDialog() {
     this.dialog.open(UploadDialogComponent, { width: '700px' });

@@ -13,36 +13,41 @@ export class DashboardService {
       this.prisma.duplicateSuggestion.count({ where: { userId, status: 'pending' } }),
     ]);
 
-    // Get categories
-    const biomarkers = await this.prisma.biomarker.findMany({
-      where: { userId },
-      select: { category: true },
-    });
-    const categoryMap = new Map<string, number>();
-    for (const b of biomarkers) {
-      const cat = b.category || 'Uncategorized';
-      categoryMap.set(cat, (categoryMap.get(cat) || 0) + 1);
-    }
-    const categories = [...categoryMap.entries()]
-      .map(([name, count]) => ({ name, count }))
-      .sort((a, b) => b.count - a.count);
-
     // Recent readings
     const recentReadings = await this.prisma.biomarkerReading.findMany({
       where: { userId },
       orderBy: { readingDate: 'desc' },
       take: 10,
-      include: { biomarker: { select: { displayName: true } } },
+      include: { biomarker: { select: { id: true, displayName: true } } },
     });
 
-    // Get recent readings and filter out-of-range in code
+    // Get recent readings and filter out-of-range
     const allRecent = await this.prisma.biomarkerReading.findMany({
       where: { userId },
       orderBy: { readingDate: 'desc' },
       take: 50,
       include: { biomarker: { select: { id: true, displayName: true } } },
     });
-    const outOfRange = allRecent;
+
+    // Health score: for each biomarker, take the latest reading and check range
+    const latestByBiomarker = new Map<number, (typeof allRecent)[0]>();
+    for (const r of allRecent) {
+      if (!latestByBiomarker.has(r.biomarkerId)) {
+        latestByBiomarker.set(r.biomarkerId, r);
+      }
+    }
+    let normalCount = 0;
+    let outOfRangeCount = 0;
+    for (const r of latestByBiomarker.values()) {
+      const val = Number(r.value);
+      const min = r.referenceMin ? Number(r.referenceMin) : null;
+      const max = r.referenceMax ? Number(r.referenceMax) : null;
+      if ((min !== null && val < min) || (max !== null && val > max)) {
+        outOfRangeCount++;
+      } else {
+        normalCount++;
+      }
+    }
 
     // Get last upload date
     const lastReport = await this.prisma.labReport.findFirst({
@@ -56,15 +61,15 @@ export class DashboardService {
       total_reports: totalReports,
       last_upload_date: lastReport?.createdAt || null,
       pending_suggestions: pendingSuggestions,
-      categories,
       recent_readings: recentReadings.map((r) => ({
+        biomarker_id: r.biomarker.id,
         biomarker_name: r.biomarker.displayName,
         value: Number(r.value),
         unit: r.unit,
         reading_date: r.readingDate,
         status: this.getStatus(Number(r.value), r.referenceMin ? Number(r.referenceMin) : null, r.referenceMax ? Number(r.referenceMax) : null),
       })),
-      out_of_range: outOfRange
+      out_of_range: allRecent
         .filter((r) => {
           const val = Number(r.value);
           const min = r.referenceMin ? Number(r.referenceMin) : null;
@@ -80,6 +85,11 @@ export class DashboardService {
           reference_max: r.referenceMax ? Number(r.referenceMax) : null,
           reading_date: r.readingDate,
         })),
+      health_score: {
+        normal_count: normalCount,
+        out_of_range_count: outOfRangeCount,
+        total_latest_readings: normalCount + outOfRangeCount,
+      },
     };
   }
 
