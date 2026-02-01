@@ -109,7 +109,7 @@ export class BiomarkerProcessingService {
     return { biomarkers: results, suggestions };
   }
 
-  private async detectDuplicates(
+  async detectDuplicates(
     userId: number,
     newBiomarkerIds: number[],
     allBiomarkers: { id: number; displayName: string; originalNames: unknown }[],

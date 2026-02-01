@@ -7,5 +7,6 @@ import { BiomarkerProcessingService } from './biomarker-processing.service';
 @Module({
   controllers: [UploadController],
   providers: [UploadService, LlmExtractionService, BiomarkerProcessingService],
+  exports: [BiomarkerProcessingService],
 })
 export class UploadModule {}

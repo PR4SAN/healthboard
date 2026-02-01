@@ -1,9 +1,13 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { BiomarkerProcessingService } from '../upload/biomarker-processing.service';
 
 @Injectable()
 export class BiomarkersService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private biomarkerProcessing: BiomarkerProcessingService,
+  ) {}
 
   async findAll(userId: number) {
     const biomarkers = await this.prisma.biomarker.findMany({
@@ -128,7 +132,7 @@ export class BiomarkersService {
     targetBiomarkerId: number,
     newDisplayName: string,
   ) {
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       const allIds = [...new Set([...sourceBiomarkerIds, targetBiomarkerId])];
       const biomarkers = await tx.biomarker.findMany({
         where: { id: { in: allIds }, userId },
@@ -199,6 +203,19 @@ export class BiomarkersService {
         },
       };
     });
+
+    // Re-detect duplicates for the merged biomarker
+    const allBiomarkers = await this.prisma.biomarker.findMany({
+      where: { userId },
+      select: { id: true, displayName: true, originalNames: true },
+    });
+    await this.biomarkerProcessing.detectDuplicates(
+      userId,
+      [targetBiomarkerId],
+      allBiomarkers,
+    );
+
+    return result;
   }
 
   async exportCsv(userId: number): Promise<string> {
