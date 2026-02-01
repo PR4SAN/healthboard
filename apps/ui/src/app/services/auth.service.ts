@@ -55,6 +55,10 @@ export class AuthService {
     this.router.navigate(['/login']);
   }
 
+  refreshUser() {
+    this.loadUser();
+  }
+
   private loadUser() {
     this.http.get<User>('/api/auth/me').subscribe({
       next: (user) => this.currentUser.set(user),

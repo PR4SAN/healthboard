@@ -7,6 +7,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatTableModule } from '@angular/material/table';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatDialogModule, MatDialog } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ApiService } from '../../services/api.service';
 import { AddReadingDialogComponent } from './add-reading-dialog';
@@ -15,6 +17,7 @@ import { AddReadingDialogComponent } from './add-reading-dialog';
   selector: 'app-biomarker-detail',
   imports: [
     RouterLink,
+    FormsModule,
     DatePipe,
     DecimalPipe,
     MatCardModule,
@@ -23,6 +26,8 @@ import { AddReadingDialogComponent } from './add-reading-dialog';
     MatTableModule,
     MatChipsModule,
     MatDialogModule,
+    MatFormFieldModule,
+    MatInputModule,
   ],
   template: `
     @if (data()) {
@@ -33,17 +38,41 @@ import { AddReadingDialogComponent } from './add-reading-dialog';
             <a routerLink="/biomarkers" class="back-link">
               <mat-icon>arrow_back</mat-icon> Biomarkers
             </a>
-            <h1>{{ data()!.biomarker.display_name }}</h1>
-            <div class="meta">
-              @if (data()!.biomarker.category) {
-                <mat-chip-set><mat-chip>{{ data()!.biomarker.category }}</mat-chip></mat-chip-set>
+            @if (editing()) {
+              <mat-form-field appearance="outline" class="edit-field">
+                <mat-label>Display Name</mat-label>
+                <input matInput [(ngModel)]="editName" />
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="edit-field">
+                <mat-label>Category</mat-label>
+                <input matInput [(ngModel)]="editCategory" />
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="edit-field">
+                <mat-label>Description</mat-label>
+                <input matInput [(ngModel)]="editDescription" />
+              </mat-form-field>
+              <div class="edit-actions">
+                <button mat-flat-button color="primary" (click)="saveEdit()">Save</button>
+                <button mat-stroked-button (click)="cancelEdit()">Cancel</button>
+              </div>
+            } @else {
+              <h1>
+                {{ data()!.biomarker.display_name }}
+                <button mat-icon-button (click)="startEdit()">
+                  <mat-icon>edit</mat-icon>
+                </button>
+              </h1>
+              <div class="meta">
+                @if (data()!.biomarker.category) {
+                  <mat-chip-set><mat-chip>{{ data()!.biomarker.category }}</mat-chip></mat-chip-set>
+                }
+                @if (data()!.biomarker.unit) {
+                  <span class="unit">{{ data()!.biomarker.unit }}</span>
+                }
+              </div>
+              @if (data()!.biomarker.description) {
+                <p class="description">{{ data()!.biomarker.description }}</p>
               }
-              @if (data()!.biomarker.unit) {
-                <span class="unit">{{ data()!.biomarker.unit }}</span>
-              }
-            </div>
-            @if (data()!.biomarker.description) {
-              <p class="description">{{ data()!.biomarker.description }}</p>
             }
           </div>
           <button mat-flat-button color="primary" (click)="openAddReading()">
@@ -179,6 +208,9 @@ import { AddReadingDialogComponent } from './add-reading-dialog';
     }
     h1 {
       margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
     .meta {
       display: flex;
@@ -191,6 +223,15 @@ import { AddReadingDialogComponent } from './add-reading-dialog';
     }
     .description {
       color: #666;
+      margin-top: 8px;
+    }
+    .edit-field {
+      width: 100%;
+      margin-bottom: 4px;
+    }
+    .edit-actions {
+      display: flex;
+      gap: 8px;
       margin-top: 8px;
     }
     .stats-grid {
@@ -232,6 +273,11 @@ export class BiomarkerDetailComponent implements OnInit, AfterViewInit {
   data = signal<any>(null);
   readingColumns = ['date', 'value', 'unit', 'range', 'status', 'source', 'actions'];
 
+  editing = signal(false);
+  editName = '';
+  editCategory = '';
+  editDescription = '';
+
   ngOnInit() {
     this.loadData();
   }
@@ -246,6 +292,32 @@ export class BiomarkerDetailComponent implements OnInit, AfterViewInit {
       next: (d) => {
         this.data.set(d);
         setTimeout(() => this.drawChart(), 100);
+      },
+    });
+  }
+
+  startEdit() {
+    const bm = this.data()!.biomarker;
+    this.editName = bm.display_name;
+    this.editCategory = bm.category || '';
+    this.editDescription = bm.description || '';
+    this.editing.set(true);
+  }
+
+  cancelEdit() {
+    this.editing.set(false);
+  }
+
+  saveEdit() {
+    const id = this.data()!.biomarker.id;
+    this.api.updateBiomarker(id, {
+      displayName: this.editName,
+      category: this.editCategory,
+      description: this.editDescription,
+    }).subscribe({
+      next: () => {
+        this.editing.set(false);
+        this.loadData();
       },
     });
   }

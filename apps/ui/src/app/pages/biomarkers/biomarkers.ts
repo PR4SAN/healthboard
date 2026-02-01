@@ -44,7 +44,26 @@ import { MergeDialogComponent } from './merge-dialog';
             Merge Selected ({{ selectedIds().size }})
           </button>
         }
+        <button mat-stroked-button (click)="exportCsv()">
+          <mat-icon>download</mat-icon> Export CSV
+        </button>
       </div>
+
+      <!-- Category Filter Chips -->
+      @if (allCategories().length > 1) {
+        <mat-chip-set class="category-filters">
+          <mat-chip
+            [class.selected]="!selectedCategory()"
+            (click)="selectCategory(null)"
+          >All</mat-chip>
+          @for (cat of allCategories(); track cat) {
+            <mat-chip
+              [class.selected]="selectedCategory() === cat"
+              (click)="selectCategory(cat)"
+            >{{ cat }}</mat-chip>
+          }
+        </mat-chip-set>
+      }
 
       @for (group of groupedBiomarkers(); track group.category) {
         <h3 class="category-header">{{ group.category }}</h3>
@@ -113,6 +132,19 @@ import { MergeDialogComponent } from './merge-dialog';
     .search-field {
       flex: 1;
     }
+    .category-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .category-filters mat-chip {
+      cursor: pointer;
+    }
+    .category-filters mat-chip.selected {
+      background: #3f51b5;
+      color: white;
+    }
     .category-header {
       margin: 16px 0 4px;
       color: #666;
@@ -153,15 +185,35 @@ export class BiomarkersComponent implements OnInit {
 
   biomarkers = signal<any[] | null>(null);
   searchTerm = '';
+  private searchSignal = signal('');
   selectedIds = signal(new Set<number>());
+  selectedCategory = signal<string | null>(null);
   displayedColumns = ['select', 'name', 'latest', 'readings', 'unit'];
+
+  allCategories = computed(() => {
+    const all = this.biomarkers();
+    if (!all) return [];
+    const cats = new Set<string>();
+    for (const bm of all) {
+      cats.add(bm.category || 'Uncategorized');
+    }
+    return [...cats].sort();
+  });
 
   filteredBiomarkers = computed(() => {
     const all = this.biomarkers();
     if (!all) return [];
-    if (!this.searchTerm) return all;
-    const term = this.searchTerm.toLowerCase();
-    return all.filter((b: any) => b.display_name.toLowerCase().includes(term));
+    let filtered = all;
+    const searchTerm = this.searchSignal();
+    if (searchTerm) {
+      const term = searchTerm.toLowerCase();
+      filtered = filtered.filter((b: any) => b.display_name.toLowerCase().includes(term));
+    }
+    const cat = this.selectedCategory();
+    if (cat) {
+      filtered = filtered.filter((b: any) => (b.category || 'Uncategorized') === cat);
+    }
+    return filtered;
   });
 
   groupedBiomarkers = computed(() => {
@@ -188,7 +240,11 @@ export class BiomarkersComponent implements OnInit {
   }
 
   onSearch() {
-    // Triggers computed signal update via searchTerm binding
+    this.searchSignal.set(this.searchTerm);
+  }
+
+  selectCategory(cat: string | null) {
+    this.selectedCategory.set(this.selectedCategory() === cat ? null : cat);
   }
 
   toggleSelect(id: number) {
@@ -213,6 +269,19 @@ export class BiomarkersComponent implements OnInit {
         this.selectedIds.set(new Set());
         this.loadBiomarkers();
       }
+    });
+  }
+
+  exportCsv() {
+    this.api.exportBiomarkersCsv().subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'biomarkers-export.csv';
+        a.click();
+        window.URL.revokeObjectURL(url);
+      },
     });
   }
 }

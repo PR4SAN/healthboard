@@ -31,7 +31,11 @@ import { ApiService } from '../../services/api.service';
           <table mat-table [dataSource]="reports()!">
             <ng-container matColumnDef="date">
               <th mat-header-cell *matHeaderCellDef>Report Date</th>
-              <td mat-cell *matCellDef="let r">{{ r.reportDate | date:'mediumDate' }}</td>
+              <td mat-cell *matCellDef="let r">
+                <a [routerLink]="['/reports', r.id]" class="report-link">
+                  {{ r.reportDate | date:'mediumDate' }}
+                </a>
+              </td>
             </ng-container>
             <ng-container matColumnDef="lab">
               <th mat-header-cell *matHeaderCellDef>Lab</th>
@@ -39,7 +43,11 @@ import { ApiService } from '../../services/api.service';
             </ng-container>
             <ng-container matColumnDef="filename">
               <th mat-header-cell *matHeaderCellDef>File</th>
-              <td mat-cell *matCellDef="let r">{{ r.originalFilename }}</td>
+              <td mat-cell *matCellDef="let r">
+                <a [routerLink]="['/reports', r.id]" class="report-link">
+                  {{ r.originalFilename }}
+                </a>
+              </td>
             </ng-container>
             <ng-container matColumnDef="status">
               <th mat-header-cell *matHeaderCellDef>Status</th>
@@ -78,6 +86,8 @@ import { ApiService } from '../../services/api.service';
     .header { display: flex; justify-content: space-between; align-items: center; }
     h2 { margin: 0; }
     table { width: 100%; }
+    .report-link { color: #3f51b5; text-decoration: none; font-weight: 500; }
+    .report-link:hover { text-decoration: underline; }
     .status-completed { color: #4caf50; }
     .status-processing { color: #ff9800; }
     .status-failed { color: #f44336; }

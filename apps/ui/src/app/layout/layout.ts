@@ -43,6 +43,10 @@ import { AuthService } from '../services/auth.service';
             <mat-icon matListItemIcon>description</mat-icon>
             <span matListItemTitle>Lab Reports</span>
           </a>
+          <a mat-list-item routerLink="/settings" routerLinkActive="active">
+            <mat-icon matListItemIcon>settings</mat-icon>
+            <span matListItemTitle>Settings</span>
+          </a>
         </mat-nav-list>
         <div class="sidenav-footer">
           <button mat-button (click)="auth.logout()">

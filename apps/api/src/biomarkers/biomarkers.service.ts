@@ -53,7 +53,6 @@ export class BiomarkersService {
     });
 
     const values = readings.map((r) => Number(r.value));
-    const latest = readings[0];
     const previous = readings[1];
 
     const stats = values.length > 0 ? {
@@ -200,5 +199,45 @@ export class BiomarkersService {
         },
       };
     });
+  }
+
+  async exportCsv(userId: number): Promise<string> {
+    const biomarkers = await this.prisma.biomarker.findMany({
+      where: { userId },
+      orderBy: [{ category: 'asc' }, { displayName: 'asc' }],
+      include: {
+        readings: {
+          orderBy: { readingDate: 'desc' },
+        },
+      },
+    });
+
+    const rows: string[] = [];
+    rows.push('Biomarker,Category,Unit,Reading Date,Value,Reference Min,Reference Max,Status');
+
+    for (const bm of biomarkers) {
+      if (bm.readings.length === 0) {
+        rows.push(`"${this.escapeCsv(bm.displayName)}","${this.escapeCsv(bm.category || '')}","${this.escapeCsv(bm.unit || '')}","","","","",""`);
+      }
+      for (const r of bm.readings) {
+        const val = Number(r.value);
+        const refMin = r.referenceMin ? Number(r.referenceMin) : '';
+        const refMax = r.referenceMax ? Number(r.referenceMax) : '';
+        let status = '';
+        if (r.referenceMin && val < Number(r.referenceMin)) status = 'Low';
+        else if (r.referenceMax && val > Number(r.referenceMax)) status = 'High';
+        else if (r.referenceMin || r.referenceMax) status = 'Normal';
+
+        rows.push(
+          `"${this.escapeCsv(bm.displayName)}","${this.escapeCsv(bm.category || '')}","${this.escapeCsv(r.unit || bm.unit || '')}","${r.readingDate.toISOString().split('T')[0]}",${val},"${refMin}","${refMax}","${status}"`,
+        );
+      }
+    }
+
+    return rows.join('\n');
+  }
+
+  private escapeCsv(str: string): string {
+    return str.replace(/"/g, '""');
   }
 }

@@ -57,6 +57,31 @@ export class AuthService {
     return user;
   }
 
+  async updateProfile(userId: number, data: { name?: string; email?: string }) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+
+    if (data.email && data.email !== user.email) {
+      const existing = await this.prisma.user.findUnique({ where: { email: data.email } });
+      if (existing) {
+        throw new ConflictException('Email already in use');
+      }
+    }
+
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        ...(data.name !== undefined && { name: data.name }),
+        ...(data.email !== undefined && { email: data.email }),
+      },
+      select: { id: true, email: true, name: true },
+    });
+
+    return updated;
+  }
+
   private generateToken(userId: number, email: string): string {
     return this.jwtService.sign({ sub: userId, email });
   }

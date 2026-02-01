@@ -6,20 +6,24 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatListModule } from '@angular/material/list';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatBadgeModule } from '@angular/material/badge';
-import { DatePipe } from '@angular/common';
+import { MatDialogModule, MatDialog } from '@angular/material/dialog';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { ApiService } from '../../services/api.service';
+import { MergeDialogComponent } from '../biomarkers/merge-dialog';
 
 @Component({
   selector: 'app-dashboard',
   imports: [
     RouterLink,
     DatePipe,
+    DecimalPipe,
     MatCardModule,
     MatIconModule,
     MatButtonModule,
     MatListModule,
     MatChipsModule,
     MatBadgeModule,
+    MatDialogModule,
   ],
   template: `
     <div class="dashboard">
@@ -57,6 +61,40 @@ import { ApiService } from '../../services/api.service';
             <mat-icon>science</mat-icon> View Biomarkers
           </a>
         </div>
+
+        <!-- Pending Merge Suggestions -->
+        @if (suggestions().length > 0) {
+          <mat-card class="section-card suggestions-card">
+            <mat-card-header>
+              <mat-card-title>
+                <mat-icon class="merge-icon">merge_type</mat-icon>
+                Pending Merge Suggestions ({{ suggestions().length }})
+              </mat-card-title>
+            </mat-card-header>
+            <mat-card-content>
+              <mat-list>
+                @for (s of suggestions(); track s.id) {
+                  <mat-list-item class="suggestion-item">
+                    <span matListItemTitle>
+                      "{{ s.biomarker_1.display_name }}" and "{{ s.biomarker_2.display_name }}"
+                    </span>
+                    <span matListItemLine>
+                      Similarity: {{ s.similarity_score | number:'1.0-0' }}%
+                    </span>
+                    <div matListItemMeta class="suggestion-actions">
+                      <button mat-flat-button color="primary" (click)="mergeSuggestion(s)">
+                        <mat-icon>merge_type</mat-icon> Merge
+                      </button>
+                      <button mat-stroked-button (click)="dismissSuggestion(s.id)">
+                        Dismiss
+                      </button>
+                    </div>
+                  </mat-list-item>
+                }
+              </mat-list>
+            </mat-card-content>
+          </mat-card>
+        }
 
         <!-- Out of Range Alerts -->
         @if (summary()!.out_of_range.length > 0) {
@@ -171,6 +209,22 @@ import { ApiService } from '../../services/api.service';
     .section-card {
       padding: 8px;
     }
+    .suggestions-card {
+      border-left: 4px solid #ff9800;
+    }
+    .merge-icon {
+      color: #ff9800;
+      vertical-align: middle;
+      margin-right: 4px;
+    }
+    .suggestion-item {
+      height: auto !important;
+      padding: 8px 0;
+    }
+    .suggestion-actions {
+      display: flex;
+      gap: 8px;
+    }
     .warning-icon {
       color: #ff9800;
       vertical-align: middle;
@@ -195,11 +249,45 @@ import { ApiService } from '../../services/api.service';
 })
 export class DashboardComponent implements OnInit {
   private api = inject(ApiService);
+  private dialog = inject(MatDialog);
   summary = signal<any>(null);
+  suggestions = signal<any[]>([]);
 
   ngOnInit() {
     this.api.getDashboardSummary().subscribe({
       next: (data) => this.summary.set(data),
+    });
+    this.loadSuggestions();
+  }
+
+  loadSuggestions() {
+    this.api.getSuggestions().subscribe({
+      next: (data) => this.suggestions.set(data),
+    });
+  }
+
+  mergeSuggestion(suggestion: any) {
+    const biomarkers = [
+      { id: suggestion.biomarker_1.id, display_name: suggestion.biomarker_1.display_name, reading_count: 0 },
+      { id: suggestion.biomarker_2.id, display_name: suggestion.biomarker_2.display_name, reading_count: 0 },
+    ];
+    const dialogRef = this.dialog.open(MergeDialogComponent, {
+      width: '500px',
+      data: { biomarkers },
+    });
+    dialogRef.afterClosed().subscribe((result) => {
+      if (result) {
+        this.loadSuggestions();
+        this.api.getDashboardSummary().subscribe({
+          next: (data) => this.summary.set(data),
+        });
+      }
+    });
+  }
+
+  dismissSuggestion(id: number) {
+    this.api.dismissSuggestion(id).subscribe({
+      next: () => this.loadSuggestions(),
     });
   }
 }

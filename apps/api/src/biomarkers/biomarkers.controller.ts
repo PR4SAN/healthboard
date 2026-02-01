@@ -1,4 +1,5 @@
-import { Controller, Get, Put, Delete, Post, Param, Body, UseGuards, Request, ParseIntPipe } from '@nestjs/common';
+import { Controller, Get, Put, Delete, Post, Param, Body, Query, Res, UseGuards, Request, ParseIntPipe } from '@nestjs/common';
+import { Response } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { BiomarkersService } from './biomarkers.service';
 
@@ -6,6 +7,18 @@ import { BiomarkersService } from './biomarkers.service';
 @UseGuards(JwtAuthGuard)
 export class BiomarkersController {
   constructor(private biomarkersService: BiomarkersService) {}
+
+  @Get('export')
+  async exportCsv(
+    @Request() req: { user: { userId: number } },
+    @Query('format') format: string,
+    @Res() res: Response,
+  ) {
+    const csv = await this.biomarkersService.exportCsv(req.user.userId);
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', 'attachment; filename=biomarkers-export.csv');
+    res.send(csv);
+  }
 
   @Get()
   findAll(@Request() req: { user: { userId: number } }) {

@@ -14,6 +14,8 @@ export const appRoutes: Route[] = [
       { path: 'biomarkers', loadComponent: () => import('./pages/biomarkers/biomarkers').then(m => m.BiomarkersComponent) },
       { path: 'biomarkers/:id', loadComponent: () => import('./pages/biomarker-detail/biomarker-detail').then(m => m.BiomarkerDetailComponent) },
       { path: 'reports', loadComponent: () => import('./pages/reports/reports').then(m => m.ReportsComponent) },
+      { path: 'reports/:id', loadComponent: () => import('./pages/report-detail/report-detail').then(m => m.ReportDetailComponent) },
+      { path: 'settings', loadComponent: () => import('./pages/settings/settings').then(m => m.SettingsComponent) },
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
     ],
   },

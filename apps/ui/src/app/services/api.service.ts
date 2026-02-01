@@ -36,7 +36,7 @@ export class ApiService {
     return this.http.get<any>(`/api/biomarkers/${id}`);
   }
 
-  updateBiomarker(id: number, data: { displayName?: string; category?: string }) {
+  updateBiomarker(id: number, data: { displayName?: string; category?: string; description?: string }) {
     return this.http.put(`/api/biomarkers/${id}`, data);
   }
 
@@ -49,6 +49,13 @@ export class ApiService {
       source_biomarker_ids: sourceBiomarkerIds,
       target_biomarker_id: targetBiomarkerId,
       new_display_name: newDisplayName,
+    });
+  }
+
+  exportBiomarkersCsv() {
+    return this.http.get('/api/biomarkers/export', {
+      params: { format: 'csv' },
+      responseType: 'blob',
     });
   }
 
@@ -89,5 +96,10 @@ export class ApiService {
 
   dismissSuggestion(id: number) {
     return this.http.post(`/api/suggestions/${id}/dismiss`, {});
+  }
+
+  // Profile
+  updateProfile(data: { name: string; email: string }) {
+    return this.http.put('/api/auth/profile', data);
   }
 }
