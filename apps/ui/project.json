@@ -18,6 +18,11 @@
           {
             "glob": "**/*",
             "input": "apps/ui/public"
+          },
+          {
+            "glob": "pdf.worker.min.mjs",
+            "input": "node_modules/pdfjs-dist/build",
+            "output": "/assets/pdfjs/"
           }
         ],
         "styles": ["apps/ui/src/styles.scss"]

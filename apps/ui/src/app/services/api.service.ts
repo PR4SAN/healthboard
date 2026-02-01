@@ -23,8 +23,15 @@ export class ApiService {
     return this.http.get<any>(`/api/lab-reports/${id}`);
   }
 
-  deleteLabReport(id: number) {
-    return this.http.delete(`/api/lab-reports/${id}`);
+  deleteLabReport(id: number, deleteReadings?: boolean) {
+    const url = deleteReadings
+      ? `/api/lab-reports/${id}?deleteReadings=true`
+      : `/api/lab-reports/${id}`;
+    return this.http.delete(url);
+  }
+
+  getLabReportFile(id: number) {
+    return this.http.get(`/api/lab-reports/${id}/file`, { responseType: 'blob' });
   }
 
   // Biomarkers

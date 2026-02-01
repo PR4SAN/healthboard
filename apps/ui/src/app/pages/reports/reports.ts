@@ -8,6 +8,7 @@ import { RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { ApiService } from '../../services/api.service';
 import { UploadDialogComponent } from '../../shared/upload-dialog';
+import { DeleteReportDialogComponent } from '../../shared/delete-report-dialog';
 
 @Component({
   selector: 'app-reports',
@@ -43,14 +44,6 @@ import { UploadDialogComponent } from '../../shared/upload-dialog';
               <th mat-header-cell *matHeaderCellDef>Lab</th>
               <td mat-cell *matCellDef="let r">{{ r.labName || '-' }}</td>
             </ng-container>
-            <ng-container matColumnDef="filename">
-              <th mat-header-cell *matHeaderCellDef>File</th>
-              <td mat-cell *matCellDef="let r">
-                <a [routerLink]="['/reports', r.id]" class="report-link">
-                  {{ r.originalFilename }}
-                </a>
-              </td>
-            </ng-container>
             <ng-container matColumnDef="status">
               <th mat-header-cell *matHeaderCellDef>Status</th>
               <td mat-cell *matCellDef="let r">
@@ -64,7 +57,7 @@ import { UploadDialogComponent } from '../../shared/upload-dialog';
             <ng-container matColumnDef="actions">
               <th mat-header-cell *matHeaderCellDef></th>
               <td mat-cell *matCellDef="let r">
-                <button mat-icon-button (click)="deleteReport(r.id)">
+                <button mat-icon-button (click)="deleteReport(r)">
                   <mat-icon>delete</mat-icon>
                 </button>
               </td>
@@ -102,7 +95,7 @@ export class ReportsComponent implements OnInit {
   private api = inject(ApiService);
   private dialog = inject(MatDialog);
   reports = signal<any[] | null>(null);
-  columns = ['date', 'lab', 'filename', 'status', 'readings', 'actions'];
+  columns = ['date', 'lab', 'status', 'readings', 'actions'];
 
   ngOnInit() {
     this.loadReports();
@@ -123,11 +116,21 @@ export class ReportsComponent implements OnInit {
     });
   }
 
-  deleteReport(id: number) {
-    if (confirm('Delete this report? This will not delete the biomarker readings.')) {
-      this.api.deleteLabReport(id).subscribe({
-        next: () => this.loadReports(),
-      });
-    }
+  deleteReport(report: any) {
+    const dialogRef = this.dialog.open(DeleteReportDialogComponent, {
+      width: '450px',
+      data: {
+        reportDate: report.reportDate,
+        labName: report.labName,
+        readingsCount: report._count?.readings || 0,
+      },
+    });
+    dialogRef.afterClosed().subscribe((result) => {
+      if (result?.confirmed) {
+        this.api.deleteLabReport(report.id, result.deleteReadings).subscribe({
+          next: () => this.loadReports(),
+        });
+      }
+    });
   }
 }

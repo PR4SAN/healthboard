@@ -28,11 +28,24 @@ export class LabReportsService {
     return report;
   }
 
-  async remove(userId: number, id: number) {
+  async getFilePath(userId: number, id: number): Promise<string> {
     const report = await this.prisma.labReport.findFirst({
       where: { id, userId },
     });
     if (!report) throw new NotFoundException('Lab report not found');
+    if (!fs.existsSync(report.filePath)) throw new NotFoundException('File not found');
+    return report.filePath;
+  }
+
+  async remove(userId: number, id: number, deleteReadings = false) {
+    const report = await this.prisma.labReport.findFirst({
+      where: { id, userId },
+    });
+    if (!report) throw new NotFoundException('Lab report not found');
+
+    if (deleteReadings) {
+      await this.prisma.biomarkerReading.deleteMany({ where: { labReportId: id } });
+    }
 
     // Delete file
     try {

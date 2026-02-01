@@ -1,4 +1,5 @@
-import { Controller, Get, Delete, Param, UseGuards, Request, ParseIntPipe } from '@nestjs/common';
+import { Controller, Get, Delete, Param, Query, UseGuards, Request, ParseIntPipe, Res } from '@nestjs/common';
+import { Response } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { LabReportsService } from './lab-reports.service';
 
@@ -20,11 +21,22 @@ export class LabReportsController {
     return this.labReportsService.findOne(req.user.userId, id);
   }
 
+  @Get(':id/file')
+  async getFile(
+    @Request() req: { user: { userId: number } },
+    @Param('id', ParseIntPipe) id: number,
+    @Res() res: Response,
+  ) {
+    const filePath = await this.labReportsService.getFilePath(req.user.userId, id);
+    res.sendFile(filePath);
+  }
+
   @Delete(':id')
   remove(
     @Request() req: { user: { userId: number } },
     @Param('id', ParseIntPipe) id: number,
+    @Query('deleteReadings') deleteReadings?: string,
   ) {
-    return this.labReportsService.remove(req.user.userId, id);
+    return this.labReportsService.remove(req.user.userId, id, deleteReadings === 'true');
   }
 }
