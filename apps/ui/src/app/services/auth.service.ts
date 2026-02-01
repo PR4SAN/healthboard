@@ -1,4 +1,5 @@
-import { Injectable, inject, signal, computed } from '@angular/core';
+import { Injectable, inject, signal, computed, PLATFORM_ID } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { tap } from 'rxjs';
@@ -18,6 +19,7 @@ interface AuthResponse {
 export class AuthService {
   private http = inject(HttpClient);
   private router = inject(Router);
+  private platformId = inject(PLATFORM_ID);
 
   private currentUser = signal<User | null>(null);
   private tokenSignal = signal<string | null>(this.getStoredToken());
@@ -45,7 +47,9 @@ export class AuthService {
   }
 
   logout() {
-    localStorage.removeItem('token');
+    if (isPlatformBrowser(this.platformId)) {
+      localStorage.removeItem('token');
+    }
     this.currentUser.set(null);
     this.tokenSignal.set(null);
     this.router.navigate(['/login']);
@@ -54,18 +58,24 @@ export class AuthService {
   private loadUser() {
     this.http.get<User>('/api/auth/me').subscribe({
       next: (user) => this.currentUser.set(user),
-      error: () => this.logout(),
+      error: (err) => {
+        if (err.status === 401) {
+          this.logout();
+        }
+      },
     });
   }
 
   private handleAuth(res: AuthResponse) {
-    localStorage.setItem('token', res.token);
+    if (isPlatformBrowser(this.platformId)) {
+      localStorage.setItem('token', res.token);
+    }
     this.tokenSignal.set(res.token);
     this.currentUser.set(res.user);
   }
 
   private getStoredToken(): string | null {
-    if (typeof localStorage === 'undefined') return null;
+    if (!isPlatformBrowser(inject(PLATFORM_ID))) return null;
     return localStorage.getItem('token');
   }
 }
