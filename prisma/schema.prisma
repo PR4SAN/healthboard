@@ -1,0 +1,108 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique @db.VarChar(255)
+  passwordHash String   @map("password_hash") @db.VarChar(255)
+  name         String?  @db.VarChar(255)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  labReports           LabReport[]
+  biomarkers           Biomarker[]
+  biomarkerReadings    BiomarkerReading[]
+  duplicateSuggestions DuplicateSuggestion[]
+
+  @@map("users")
+}
+
+model LabReport {
+  id               Int      @id @default(autoincrement())
+  userId           Int      @map("user_id")
+  reportDate       DateTime @map("report_date") @db.Date
+  labName          String?  @map("lab_name") @db.VarChar(255)
+  filePath         String   @map("file_path") @db.VarChar(500)
+  originalFilename String   @map("original_filename") @db.VarChar(255)
+  processingStatus String   @default("pending") @map("processing_status") @db.VarChar(50)
+  processingError  String?  @map("processing_error")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user     User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  readings BiomarkerReading[]
+
+  @@index([userId])
+  @@index([reportDate])
+  @@map("lab_reports")
+}
+
+model Biomarker {
+  id            Int      @id @default(autoincrement())
+  userId        Int      @map("user_id")
+  displayName   String   @map("display_name") @db.VarChar(255)
+  originalNames Json     @default("[]") @map("original_names") @db.JsonB
+  category      String?  @db.VarChar(100)
+  unit          String?  @db.VarChar(50)
+  description   String?
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  user     User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  readings BiomarkerReading[]
+
+  suggestionsAs1 DuplicateSuggestion[] @relation("BiomarkerId1")
+  suggestionsAs2 DuplicateSuggestion[] @relation("BiomarkerId2")
+
+  @@unique([userId, displayName])
+  @@index([userId])
+  @@index([category])
+  @@map("biomarkers")
+}
+
+model BiomarkerReading {
+  id           Int      @id @default(autoincrement())
+  userId       Int      @map("user_id")
+  biomarkerId  Int      @map("biomarker_id")
+  labReportId  Int?     @map("lab_report_id")
+  value        Decimal  @db.Decimal(10, 4)
+  unit         String?  @db.VarChar(50)
+  referenceMin Decimal? @map("reference_min") @db.Decimal(10, 4)
+  referenceMax Decimal? @map("reference_max") @db.Decimal(10, 4)
+  readingDate  DateTime @map("reading_date") @db.Date
+  sourceName   String?  @map("source_name") @db.VarChar(255)
+  notes        String?
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  biomarker Biomarker  @relation(fields: [biomarkerId], references: [id], onDelete: Cascade)
+  labReport LabReport? @relation(fields: [labReportId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([biomarkerId])
+  @@index([readingDate])
+  @@map("biomarker_readings")
+}
+
+model DuplicateSuggestion {
+  id              Int       @id @default(autoincrement())
+  userId          Int       @map("user_id")
+  biomarkerId1    Int       @map("biomarker_id_1")
+  biomarkerId2    Int       @map("biomarker_id_2")
+  similarityScore Decimal?  @map("similarity_score") @db.Decimal(5, 4)
+  status          String    @default("pending") @db.VarChar(50)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  resolvedAt      DateTime? @map("resolved_at") @db.Timestamptz
+
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  biomarker1 Biomarker @relation("BiomarkerId1", fields: [biomarkerId1], references: [id], onDelete: Cascade)
+  biomarker2 Biomarker @relation("BiomarkerId2", fields: [biomarkerId2], references: [id], onDelete: Cascade)
+
+  @@unique([userId, biomarkerId1, biomarkerId2])
+  @@index([userId, status])
+  @@map("duplicate_suggestions")
+}

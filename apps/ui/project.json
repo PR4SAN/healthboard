@@ -59,7 +59,8 @@
           "buildTarget": "ui:build:production"
         },
         "development": {
-          "buildTarget": "ui:build:development"
+          "buildTarget": "ui:build:development",
+          "proxyConfig": "apps/ui/proxy.conf.json"
         }
       },
       "defaultConfiguration": "development"

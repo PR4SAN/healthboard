@@ -46,3 +46,15 @@ Thumbs.db
 __screenshots__/
 
 .angular-docs/
+
+/generated/prisma
+
+# Environment
+.env
+
+# Uploads
+uploads
+
+.claude
+AGENTS.md
+CLAUDE.md
