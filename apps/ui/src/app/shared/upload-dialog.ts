@@ -149,8 +149,10 @@ import { ApiService } from '../services/api.service';
           (click)="onUpload()"
         >
           @if (processing()) {
-            <mat-spinner diameter="20"></mat-spinner>
-            Processing...
+            <span class="processing-content">
+              <mat-spinner diameter="20"></mat-spinner>
+              Processing...
+            </span>
           } @else {
             Upload & Extract
           }
@@ -159,6 +161,11 @@ import { ApiService } from '../services/api.service';
     </mat-dialog-actions>
   `,
   styles: `
+    .processing-content {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
     .drop-zone {
       border: 2px dashed #ccc;
       border-radius: 12px;
