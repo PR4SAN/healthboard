@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -41,21 +41,38 @@ import { ApiService } from '../services/api.service';
         @if (selectedFile()) {
           <mat-icon>description</mat-icon>
           <p>{{ selectedFile()!.name }}</p>
-          <p class="file-size">{{ (selectedFile()!.size / 1024).toFixed(1) }} KB</p>
+          <p class="file-size">
+            {{ (selectedFile()!.size / 1024).toFixed(1) }} KB
+          </p>
         } @else {
           <mat-icon>cloud_upload</mat-icon>
           <p>Drag & drop a PDF file here, or click to browse</p>
           <p class="hint">Maximum file size: 10 MB</p>
         }
-        <input #fileInput type="file" accept=".pdf" hidden (change)="onFileSelected($event)" />
+        <input
+          #fileInput
+          type="file"
+          accept=".pdf"
+          hidden
+          (change)="onFileSelected($event)"
+        />
       </div>
 
       <!-- Form Fields -->
       <div class="form-fields">
         <mat-form-field appearance="outline" class="full-width">
           <mat-label>Report Date</mat-label>
-          <input matInput [matDatepicker]="picker" [(ngModel)]="reportDate" name="reportDate" required />
-          <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
+          <input
+            matInput
+            [matDatepicker]="picker"
+            [(ngModel)]="reportDate"
+            name="reportDate"
+            required
+          />
+          <mat-datepicker-toggle
+            matIconSuffix
+            [for]="picker"
+          ></mat-datepicker-toggle>
           <mat-datepicker #picker></mat-datepicker>
         </mat-form-field>
         <mat-form-field appearance="outline" class="full-width">
@@ -65,7 +82,10 @@ import { ApiService } from '../services/api.service';
       </div>
 
       @if (processing()) {
-        <mat-progress-bar mode="indeterminate" class="progress"></mat-progress-bar>
+        <mat-progress-bar
+          mode="indeterminate"
+          class="progress"
+        ></mat-progress-bar>
       }
 
       @if (error()) {
@@ -75,7 +95,10 @@ import { ApiService } from '../services/api.service';
       <!-- Results -->
       @if (results()) {
         <div class="results-section">
-          <h3>Extraction Results — Found {{ results()!.extracted_biomarkers.length }} biomarkers</h3>
+          <h3>
+            Extraction Results — Found
+            {{ results()!.extracted_biomarkers.length }} biomarkers
+          </h3>
           <div class="biomarker-results">
             @for (bm of results()!.extracted_biomarkers; track bm.id) {
               <div class="biomarker-result" [class.new]="bm.is_new">
@@ -110,7 +133,13 @@ import { ApiService } from '../services/api.service';
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       @if (results()) {
-        <button mat-flat-button color="primary" (click)="dialogRef.close(results())">Done</button>
+        <button
+          mat-flat-button
+          color="primary"
+          (click)="dialogRef.close(results())"
+        >
+          Done
+        </button>
       } @else {
         <button mat-button (click)="dialogRef.close()">Cancel</button>
         <button
@@ -139,7 +168,8 @@ import { ApiService } from '../services/api.service';
       transition: all 0.2s;
       margin-bottom: 16px;
     }
-    .drop-zone:hover, .drop-zone.drag-over {
+    .drop-zone:hover,
+    .drop-zone.drag-over {
       border-color: #3f51b5;
       background: rgba(63, 81, 181, 0.04);
     }
@@ -225,6 +255,12 @@ import { ApiService } from '../services/api.service';
 export class UploadDialogComponent {
   dialogRef = inject(MatDialogRef<UploadDialogComponent>);
   private api = inject(ApiService);
+
+  constructor() {
+    effect(() => {
+      this.dialogRef.disableClose = this.processing();
+    });
+  }
 
   selectedFile = signal<File | null>(null);
   isDragOver = signal(false);
