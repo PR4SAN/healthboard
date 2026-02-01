@@ -1,10 +1,14 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import * as fs from 'fs';
+import { StorageService } from '../storage/storage.service';
+import { Readable } from 'stream';
 
 @Injectable()
 export class LabReportsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private storage: StorageService,
+  ) {}
 
   async findAll(userId: number) {
     return this.prisma.labReport.findMany({
@@ -28,13 +32,12 @@ export class LabReportsService {
     return report;
   }
 
-  async getFilePath(userId: number, id: number): Promise<string> {
+  async getFileStream(userId: number, id: number): Promise<Readable> {
     const report = await this.prisma.labReport.findFirst({
       where: { id, userId },
     });
     if (!report) throw new NotFoundException('Lab report not found');
-    if (!fs.existsSync(report.filePath)) throw new NotFoundException('File not found');
-    return report.filePath;
+    return this.storage.download(report.filePath);
   }
 
   async remove(userId: number, id: number, deleteReadings = false) {
@@ -65,12 +68,10 @@ export class LabReportsService {
       }
     }
 
-    // Delete file
+    // Delete file from R2
     try {
-      if (fs.existsSync(report.filePath)) {
-        fs.unlinkSync(report.filePath);
-      }
-    } catch { /* ignore file deletion errors */ }
+      await this.storage.delete(report.filePath);
+    } catch { /* ignore storage deletion errors */ }
 
     await this.prisma.labReport.delete({ where: { id } });
     return { success: true };

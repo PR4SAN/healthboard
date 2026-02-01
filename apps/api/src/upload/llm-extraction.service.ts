@@ -1,7 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GoogleGenerativeAI } from '@google/generative-ai';
-import * as fs from 'fs';
 
 export interface ExtractedBiomarker {
   name: string;
@@ -20,8 +19,7 @@ export class LlmExtractionService {
     this.genAI = new GoogleGenerativeAI(apiKey);
   }
 
-  async extractFromPdf(filePath: string): Promise<ExtractedBiomarker[]> {
-    const pdfBuffer = fs.readFileSync(filePath);
+  async extractFromPdf(pdfBuffer: Buffer): Promise<ExtractedBiomarker[]> {
     const base64Pdf = pdfBuffer.toString('base64');
 
     const model = this.genAI.getGenerativeModel({

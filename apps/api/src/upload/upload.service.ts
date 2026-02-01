@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { LlmExtractionService } from './llm-extraction.service';
 import { BiomarkerProcessingService } from './biomarker-processing.service';
+import { StorageService } from '../storage/storage.service';
 
 @Injectable()
 export class UploadService {
@@ -11,6 +12,7 @@ export class UploadService {
     private prisma: PrismaService,
     private llmExtraction: LlmExtractionService,
     private biomarkerProcessing: BiomarkerProcessingService,
+    private storage: StorageService,
   ) {}
 
   async processUpload(
@@ -19,13 +21,19 @@ export class UploadService {
     reportDate: Date,
     labName?: string,
   ) {
+    const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+    const r2Key = `uploads/${userId}/${uniqueSuffix}.pdf`;
+
+    // Upload to R2
+    await this.storage.upload(r2Key, file.buffer, file.mimetype);
+
     // Create lab report record
     const labReport = await this.prisma.labReport.create({
       data: {
         userId,
         reportDate,
         labName: labName || null,
-        filePath: file.path,
+        filePath: r2Key,
         originalFilename: file.originalname,
         processingStatus: 'processing',
       },
@@ -33,7 +41,7 @@ export class UploadService {
 
     try {
       // Extract biomarkers from PDF using Gemini
-      const extracted = await this.llmExtraction.extractFromPdf(file.path);
+      const extracted = await this.llmExtraction.extractFromPdf(file.buffer);
       this.logger.log(`Extracted ${extracted.length} biomarkers from ${file.originalname}`);
 
       // Process extracted biomarkers (match or create)

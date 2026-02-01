@@ -27,8 +27,9 @@ export class LabReportsController {
     @Param('id', ParseIntPipe) id: number,
     @Res() res: Response,
   ) {
-    const filePath = await this.labReportsService.getFilePath(req.user.userId, id);
-    res.sendFile(filePath);
+    const stream = await this.labReportsService.getFileStream(req.user.userId, id);
+    res.set({ 'Content-Type': 'application/pdf' });
+    stream.pipe(res);
   }
 
   @Delete(':id')
