@@ -26,7 +26,7 @@ import { ApiService } from '../../services/api.service';
     <mat-dialog-content>
       <p>Select the target biomarker and choose a display name:</p>
 
-      <mat-radio-group [(ngModel)]="targetId">
+      <mat-radio-group [(ngModel)]="targetId" (change)="onTargetChange($event)">
         @for (bm of data.biomarkers; track bm.id) {
           <mat-radio-button [value]="bm.id">
             {{ bm.display_name }}
@@ -78,6 +78,13 @@ export class MergeDialogComponent {
   displayName = this.data.biomarkers[0]?.display_name || '';
   loading = signal(false);
   error = signal('');
+
+  onTargetChange(event: any) {
+    const selected = this.data.biomarkers.find((b: any) => b.id === event.value);
+    if (selected) {
+      this.displayName = selected.display_name;
+    }
+  }
 
   merge() {
     if (!this.targetId || !this.displayName) return;
