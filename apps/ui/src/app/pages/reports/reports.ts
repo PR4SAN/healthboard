@@ -5,7 +5,9 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatTableModule } from '@angular/material/table';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
 import { ApiService } from '../../services/api.service';
+import { UploadDialogComponent } from '../../shared/upload-dialog';
 
 @Component({
   selector: 'app-reports',
@@ -21,9 +23,9 @@ import { ApiService } from '../../services/api.service';
     <div class="reports-page">
       <div class="header">
         <h2>Lab Reports</h2>
-        <a mat-flat-button color="primary" routerLink="/upload">
+        <button mat-flat-button color="primary" (click)="openUploadDialog()">
           <mat-icon>upload_file</mat-icon> Upload New
-        </a>
+        </button>
       </div>
 
       @if (reports() && reports()!.length > 0) {
@@ -76,7 +78,7 @@ import { ApiService } from '../../services/api.service';
         <mat-card class="empty">
           <mat-icon>description</mat-icon>
           <p>No lab reports yet.</p>
-          <a mat-flat-button color="primary" routerLink="/upload">Upload Your First Report</a>
+          <button mat-flat-button color="primary" (click)="openUploadDialog()">Upload Your First Report</button>
         </mat-card>
       }
     </div>
@@ -98,6 +100,7 @@ import { ApiService } from '../../services/api.service';
 })
 export class ReportsComponent implements OnInit {
   private api = inject(ApiService);
+  private dialog = inject(MatDialog);
   reports = signal<any[] | null>(null);
   columns = ['date', 'lab', 'filename', 'status', 'readings', 'actions'];
 
@@ -108,6 +111,15 @@ export class ReportsComponent implements OnInit {
   loadReports() {
     this.api.getLabReports().subscribe({
       next: (data) => this.reports.set(data),
+    });
+  }
+
+  openUploadDialog() {
+    const dialogRef = this.dialog.open(UploadDialogComponent, { width: '700px' });
+    dialogRef.afterClosed().subscribe((result) => {
+      if (result) {
+        this.loadReports();
+      }
     });
   }
 

@@ -13,6 +13,7 @@ import { MatDialogModule, MatDialog } from '@angular/material/dialog';
 import { DecimalPipe } from '@angular/common';
 import { ApiService } from '../../services/api.service';
 import { MergeDialogComponent } from './merge-dialog';
+import { UploadDialogComponent } from '../../shared/upload-dialog';
 
 @Component({
   selector: 'app-biomarkers',
@@ -113,7 +114,7 @@ import { MergeDialogComponent } from './merge-dialog';
         <mat-card class="empty-card">
           <mat-icon>science</mat-icon>
           <p>No biomarkers yet. Upload a lab report to get started.</p>
-          <a mat-flat-button color="primary" routerLink="/upload">Upload Report</a>
+          <button mat-flat-button color="primary" (click)="openUploadDialog()">Upload Report</button>
         </mat-card>
       }
     </div>
@@ -267,6 +268,15 @@ export class BiomarkersComponent implements OnInit {
     dialogRef.afterClosed().subscribe((result) => {
       if (result) {
         this.selectedIds.set(new Set());
+        this.loadBiomarkers();
+      }
+    });
+  }
+
+  openUploadDialog() {
+    const dialogRef = this.dialog.open(UploadDialogComponent, { width: '700px' });
+    dialogRef.afterClosed().subscribe((result) => {
+      if (result) {
         this.loadBiomarkers();
       }
     });

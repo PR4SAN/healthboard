@@ -10,6 +10,7 @@ import { MatDialogModule, MatDialog } from '@angular/material/dialog';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ApiService } from '../../services/api.service';
 import { MergeDialogComponent } from '../biomarkers/merge-dialog';
+import { UploadDialogComponent } from '../../shared/upload-dialog';
 
 @Component({
   selector: 'app-dashboard',
@@ -54,9 +55,9 @@ import { MergeDialogComponent } from '../biomarkers/merge-dialog';
 
         <!-- Quick Actions -->
         <div class="actions">
-          <a mat-flat-button color="primary" routerLink="/upload">
+          <button mat-flat-button color="primary" (click)="openUploadDialog()">
             <mat-icon>upload_file</mat-icon> Upload Report
-          </a>
+          </button>
           <a mat-stroked-button routerLink="/biomarkers">
             <mat-icon>science</mat-icon> View Biomarkers
           </a>
@@ -281,6 +282,18 @@ export class DashboardComponent implements OnInit {
         this.api.getDashboardSummary().subscribe({
           next: (data) => this.summary.set(data),
         });
+      }
+    });
+  }
+
+  openUploadDialog() {
+    const dialogRef = this.dialog.open(UploadDialogComponent, { width: '700px' });
+    dialogRef.afterClosed().subscribe((result) => {
+      if (result) {
+        this.api.getDashboardSummary().subscribe({
+          next: (data) => this.summary.set(data),
+        });
+        this.loadSuggestions();
       }
     });
   }

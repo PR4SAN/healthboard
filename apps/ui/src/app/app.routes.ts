@@ -10,8 +10,7 @@ export const appRoutes: Route[] = [
     canActivate: [authGuard],
     children: [
       { path: 'dashboard', loadComponent: () => import('./pages/dashboard/dashboard').then(m => m.DashboardComponent) },
-      { path: 'upload', loadComponent: () => import('./pages/upload/upload').then(m => m.UploadComponent) },
-      { path: 'biomarkers', loadComponent: () => import('./pages/biomarkers/biomarkers').then(m => m.BiomarkersComponent) },
+{ path: 'biomarkers', loadComponent: () => import('./pages/biomarkers/biomarkers').then(m => m.BiomarkersComponent) },
       { path: 'biomarkers/:id', loadComponent: () => import('./pages/biomarker-detail/biomarker-detail').then(m => m.BiomarkerDetailComponent) },
       { path: 'reports', loadComponent: () => import('./pages/reports/reports').then(m => m.ReportsComponent) },
       { path: 'reports/:id', loadComponent: () => import('./pages/report-detail/report-detail').then(m => m.ReportDetailComponent) },

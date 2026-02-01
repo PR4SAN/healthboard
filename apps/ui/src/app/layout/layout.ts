@@ -5,7 +5,9 @@ import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { AuthService } from '../services/auth.service';
+import { UploadDialogComponent } from '../shared/upload-dialog';
 
 @Component({
   selector: 'app-layout',
@@ -30,10 +32,6 @@ import { AuthService } from '../services/auth.service';
           <a mat-list-item routerLink="/dashboard" routerLinkActive="active">
             <mat-icon matListItemIcon>dashboard</mat-icon>
             <span matListItemTitle>Dashboard</span>
-          </a>
-          <a mat-list-item routerLink="/upload" routerLinkActive="active">
-            <mat-icon matListItemIcon>upload_file</mat-icon>
-            <span matListItemTitle>Upload Report</span>
           </a>
           <a mat-list-item routerLink="/biomarkers" routerLinkActive="active">
             <mat-icon matListItemIcon>science</mat-icon>
@@ -75,6 +73,8 @@ import { AuthService } from '../services/auth.service';
       width: 240px;
       display: flex;
       flex-direction: column;
+      background: #f5f6fa;
+      border-right: 1px solid #e0e0e0;
     }
     .logo {
       display: flex;
@@ -93,6 +93,7 @@ import { AuthService } from '../services/auth.service';
     .sidenav-footer {
       margin-top: auto;
       padding: 16px;
+      border-top: 1px solid #e0e0e0;
     }
     .main-content {
       display: flex;
@@ -116,8 +117,13 @@ import { AuthService } from '../services/auth.service';
 })
 export class LayoutComponent {
   auth = inject(AuthService);
+  private dialog = inject(MatDialog);
 
   getPageTitle(): string {
     return 'HealthBoard';
+  }
+
+  openUploadDialog() {
+    this.dialog.open(UploadDialogComponent, { width: '700px' });
   }
 }
