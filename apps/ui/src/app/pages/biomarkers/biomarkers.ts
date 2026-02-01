@@ -34,6 +34,7 @@ import { ConfirmDialogComponent } from '../../shared/confirm-dialog';
   ],
   template: `
     <div class="biomarkers-page">
+      <div class="sticky-toolbar">
       <div class="header">
         <mat-form-field
           appearance="outline"
@@ -79,6 +80,7 @@ import { ConfirmDialogComponent } from '../../shared/confirm-dialog';
           }
         </mat-chip-set>
       }
+      </div>
 
       @for (group of groupedBiomarkers(); track group.category) {
         <h3 class="category-header">{{ group.category }}</h3>
@@ -139,10 +141,21 @@ import { ConfirmDialogComponent } from '../../shared/confirm-dialog';
     </div>
   `,
   styles: `
+    :host {
+      display: block;
+    }
     .biomarkers-page {
       display: flex;
       flex-direction: column;
       gap: 8px;
+    }
+    .sticky-toolbar {
+      position: sticky;
+      top: -24px;
+      z-index: 2;
+      background: var(--mat-sys-surface, #fff);
+      margin: -24px -24px 0;
+      padding: 24px 24px 8px;
     }
     .header {
       display: flex;
