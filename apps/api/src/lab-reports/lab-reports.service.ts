@@ -44,7 +44,25 @@ export class LabReportsService {
     if (!report) throw new NotFoundException('Lab report not found');
 
     if (deleteReadings) {
+      // Get biomarker IDs linked to this report's readings
+      const readings = await this.prisma.biomarkerReading.findMany({
+        where: { labReportId: id },
+        select: { biomarkerId: true },
+      });
+      const biomarkerIds = [...new Set(readings.map(r => r.biomarkerId))];
+
+      // Delete the readings
       await this.prisma.biomarkerReading.deleteMany({ where: { labReportId: id } });
+
+      // Delete biomarkers that now have no readings left
+      if (biomarkerIds.length > 0) {
+        await this.prisma.biomarker.deleteMany({
+          where: {
+            id: { in: biomarkerIds },
+            readings: { none: {} },
+          },
+        });
+      }
     }
 
     // Delete file

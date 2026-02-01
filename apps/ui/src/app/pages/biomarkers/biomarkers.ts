@@ -35,9 +35,17 @@ import { ConfirmDialogComponent } from '../../shared/confirm-dialog';
   template: `
     <div class="biomarkers-page">
       <div class="header">
-        <mat-form-field appearance="outline" class="search-field">
+        <mat-form-field
+          appearance="outline"
+          class="search-field"
+          subscriptSizing="dynamic"
+        >
           <mat-label>Search biomarkers</mat-label>
-          <input matInput [(ngModel)]="searchTerm" (ngModelChange)="onSearch()" />
+          <input
+            matInput
+            [(ngModel)]="searchTerm"
+            (ngModelChange)="onSearch()"
+          />
           <mat-icon matPrefix>search</mat-icon>
         </mat-form-field>
         @if (selectedIds().size >= 2) {
@@ -60,12 +68,14 @@ import { ConfirmDialogComponent } from '../../shared/confirm-dialog';
           <mat-chip
             [class.selected]="!selectedCategory()"
             (click)="selectCategory(null)"
-          >All</mat-chip>
+            >All</mat-chip
+          >
           @for (cat of allCategories(); track cat) {
             <mat-chip
               [class.selected]="selectedCategory() === cat"
               (click)="selectCategory(cat)"
-            >{{ cat }}</mat-chip>
+              >{{ cat }}</mat-chip
+            >
           }
         </mat-chip-set>
       }
@@ -86,14 +96,17 @@ import { ConfirmDialogComponent } from '../../shared/confirm-dialog';
             <ng-container matColumnDef="name">
               <th mat-header-cell *matHeaderCellDef>Name</th>
               <td mat-cell *matCellDef="let bm">
-                <a [routerLink]="['/biomarkers', bm.id]" class="bm-link">{{ bm.display_name }}</a>
+                <a [routerLink]="['/biomarkers', bm.id]" class="bm-link">{{
+                  bm.display_name
+                }}</a>
               </td>
             </ng-container>
             <ng-container matColumnDef="latest">
               <th mat-header-cell *matHeaderCellDef>Latest Value</th>
               <td mat-cell *matCellDef="let bm">
                 @if (bm.latest_reading) {
-                  {{ bm.latest_reading.value | number:'1.1-2' }} {{ bm.latest_reading.unit || bm.unit }}
+                  {{ bm.latest_reading.value | number: '1.1-2' }}
+                  {{ bm.latest_reading.unit || bm.unit }}
                 } @else {
                   -
                 }
@@ -109,7 +122,7 @@ import { ConfirmDialogComponent } from '../../shared/confirm-dialog';
             </ng-container>
 
             <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-            <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
           </table>
         </mat-card>
       }
@@ -118,7 +131,9 @@ import { ConfirmDialogComponent } from '../../shared/confirm-dialog';
         <mat-card class="empty-card">
           <mat-icon>science</mat-icon>
           <p>No biomarkers yet. Upload a lab report to get started.</p>
-          <button mat-flat-button color="primary" (click)="openUploadDialog()">Upload Report</button>
+          <button mat-flat-button color="primary" (click)="openUploadDialog()">
+            Upload Report
+          </button>
         </mat-card>
       }
     </div>
@@ -215,11 +230,15 @@ export class BiomarkersComponent implements OnInit {
     const searchTerm = this.searchSignal();
     if (searchTerm) {
       const term = searchTerm.toLowerCase();
-      filtered = filtered.filter((b: any) => b.display_name.toLowerCase().includes(term));
+      filtered = filtered.filter((b: any) =>
+        b.display_name.toLowerCase().includes(term),
+      );
     }
     const cat = this.selectedCategory();
     if (cat) {
-      filtered = filtered.filter((b: any) => (b.category || 'Uncategorized') === cat);
+      filtered = filtered.filter(
+        (b: any) => (b.category || 'Uncategorized') === cat,
+      );
     }
     return filtered;
   });
@@ -266,7 +285,9 @@ export class BiomarkersComponent implements OnInit {
   }
 
   openMergeDialog() {
-    const selected = this.biomarkers()!.filter((b: any) => this.selectedIds().has(b.id));
+    const selected = this.biomarkers()!.filter((b: any) =>
+      this.selectedIds().has(b.id),
+    );
     const dialogRef = this.dialog.open(MergeDialogComponent, {
       width: '500px',
       data: { biomarkers: selected },
@@ -281,7 +302,9 @@ export class BiomarkersComponent implements OnInit {
   }
 
   openUploadDialog() {
-    const dialogRef = this.dialog.open(UploadDialogComponent, { width: '700px' });
+    const dialogRef = this.dialog.open(UploadDialogComponent, {
+      width: '700px',
+    });
     dialogRef.afterClosed().subscribe((result) => {
       if (result) {
         this.loadBiomarkers();
@@ -294,7 +317,8 @@ export class BiomarkersComponent implements OnInit {
       width: '400px',
       data: {
         title: 'Delete All Biomarkers',
-        message: 'Are you sure you want to delete ALL biomarkers? This action cannot be undone.',
+        message:
+          'Are you sure you want to delete ALL biomarkers? This action cannot be undone.',
         confirmText: 'Delete',
       },
     });
