@@ -7,9 +7,36 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MatNativeDateModule } from '@angular/material/core';
+import {
+  MatNativeDateModule,
+  DateAdapter,
+  MAT_DATE_FORMATS,
+  NativeDateAdapter,
+} from '@angular/material/core';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { ApiService } from '../services/api.service';
+
+const YYYY_MM_DD_FORMAT = {
+  parse: { dateInput: 'YYYY-MM-DD' },
+  display: {
+    dateInput: { year: 'numeric', month: '2-digit', day: '2-digit' } as Intl.DateTimeFormatOptions,
+    monthYearLabel: { year: 'numeric', month: 'short' } as Intl.DateTimeFormatOptions,
+    dateA11yLabel: { year: 'numeric', month: 'long', day: 'numeric' } as Intl.DateTimeFormatOptions,
+    monthYearA11yLabel: { year: 'numeric', month: 'long' } as Intl.DateTimeFormatOptions,
+  },
+};
+
+class YyyyMmDdDateAdapter extends NativeDateAdapter {
+  override format(date: Date, displayFormat: Object): string {
+    if (displayFormat === YYYY_MM_DD_FORMAT.display.dateInput) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+    return super.format(date, displayFormat);
+  }
+}
 
 @Component({
   selector: 'app-upload-dialog',
@@ -24,6 +51,10 @@ import { ApiService } from '../services/api.service';
     MatDatepickerModule,
     MatNativeDateModule,
     MatDialogModule,
+  ],
+  providers: [
+    { provide: DateAdapter, useClass: YyyyMmDdDateAdapter },
+    { provide: MAT_DATE_FORMATS, useValue: YYYY_MM_DD_FORMAT },
   ],
   template: `
     <h2 mat-dialog-title>Upload Lab Report</h2>
@@ -307,7 +338,10 @@ export class UploadDialogComponent {
     this.error.set('');
     this.results.set(null);
 
-    const dateStr = this.reportDate.toISOString().split('T')[0];
+    const year = this.reportDate.getFullYear();
+    const month = String(this.reportDate.getMonth() + 1).padStart(2, '0');
+    const day = String(this.reportDate.getDate()).padStart(2, '0');
+    const dateStr = `${year}-${month}-${day}`;
     this.api.uploadReport(file, dateStr, this.labName || undefined).subscribe({
       next: (res) => {
         this.results.set(res.data);
