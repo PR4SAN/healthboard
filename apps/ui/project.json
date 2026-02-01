@@ -20,12 +20,7 @@
             "input": "apps/ui/public"
           }
         ],
-        "styles": ["apps/ui/src/styles.scss"],
-        "server": "apps/ui/src/main.server.ts",
-        "ssr": {
-          "entry": "apps/ui/src/server.ts"
-        },
-        "outputMode": "server"
+        "styles": ["apps/ui/src/styles.scss"]
       },
       "configurations": {
         "production": {

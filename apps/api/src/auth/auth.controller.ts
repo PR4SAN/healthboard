@@ -31,8 +31,8 @@ export class AuthController {
   @Put('profile')
   async updateProfile(
     @Request() req: { user: { userId: number } },
-    @Body() body: { name?: string; email?: string },
+    @Body() body: { name: string },
   ) {
-    return this.authService.updateProfile(req.user.userId, body);
+    return this.authService.updateProfile(req.user.userId, body.name);
   }
 }

@@ -119,6 +119,11 @@ export class BiomarkersService {
     });
   }
 
+  async removeAll(userId: number) {
+    await this.prisma.biomarker.deleteMany({ where: { userId } });
+    return { success: true };
+  }
+
   async remove(userId: number, id: number) {
     const biomarker = await this.prisma.biomarker.findFirst({ where: { id, userId } });
     if (!biomarker) throw new NotFoundException('Biomarker not found');

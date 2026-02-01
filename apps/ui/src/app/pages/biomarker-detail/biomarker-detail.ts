@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal, ElementRef, viewChild, AfterViewInit } from '@angular/core';
+import { Component, inject, signal, ElementRef, viewChild, OnInit } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
@@ -264,7 +264,7 @@ import { AddReadingDialogComponent } from './add-reading-dialog';
     .status-low { color: #2196f3; font-size: 16px; width: 16px; height: 16px; vertical-align: middle; }
   `,
 })
-export class BiomarkerDetailComponent implements OnInit, AfterViewInit {
+export class BiomarkerDetailComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private api = inject(ApiService);
   private dialog = inject(MatDialog);
@@ -280,10 +280,6 @@ export class BiomarkerDetailComponent implements OnInit, AfterViewInit {
 
   ngOnInit() {
     this.loadData();
-  }
-
-  ngAfterViewInit() {
-    // Draw chart after data loads
   }
 
   loadData() {

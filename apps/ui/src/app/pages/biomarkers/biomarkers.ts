@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal, computed } from '@angular/core';
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
@@ -14,6 +14,7 @@ import { DecimalPipe } from '@angular/common';
 import { ApiService } from '../../services/api.service';
 import { MergeDialogComponent } from './merge-dialog';
 import { UploadDialogComponent } from '../../shared/upload-dialog';
+import { ConfirmDialogComponent } from '../../shared/confirm-dialog';
 
 @Component({
   selector: 'app-biomarkers',
@@ -47,6 +48,9 @@ import { UploadDialogComponent } from '../../shared/upload-dialog';
         }
         <button mat-stroked-button (click)="exportCsv()">
           <mat-icon>download</mat-icon> Export CSV
+        </button>
+        <button mat-stroked-button class="delete-btn" (click)="deleteAll()">
+          <mat-icon>delete_forever</mat-icon> Delete All
         </button>
       </div>
 
@@ -178,6 +182,9 @@ import { UploadDialogComponent } from '../../shared/upload-dialog';
       height: 48px;
       color: #ccc;
     }
+    .delete-btn {
+      color: var(--mat-sys-error);
+    }
   `,
 })
 export class BiomarkersComponent implements OnInit {
@@ -278,6 +285,25 @@ export class BiomarkersComponent implements OnInit {
     dialogRef.afterClosed().subscribe((result) => {
       if (result) {
         this.loadBiomarkers();
+      }
+    });
+  }
+
+  deleteAll() {
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '400px',
+      data: {
+        title: 'Delete All Biomarkers',
+        message: 'Are you sure you want to delete ALL biomarkers? This action cannot be undone.',
+        confirmText: 'Delete',
+      },
+    });
+
+    dialogRef.afterClosed().subscribe((result) => {
+      if (result) {
+        this.api.deleteAllBiomarkers().subscribe({
+          next: () => this.loadBiomarkers(),
+        });
       }
     });
   }

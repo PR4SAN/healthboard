@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException, ConflictException } from '@nestjs/common';
+import { Injectable, UnauthorizedException, ConflictException, BadRequestException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
@@ -57,25 +57,19 @@ export class AuthService {
     return user;
   }
 
-  async updateProfile(userId: number, data: { name?: string; email?: string }) {
+  async updateProfile(userId: number, name: string) {
+    if (!name || !name.trim()) {
+      throw new BadRequestException('Name is required');
+    }
+
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) {
       throw new UnauthorizedException('User not found');
     }
 
-    if (data.email && data.email !== user.email) {
-      const existing = await this.prisma.user.findUnique({ where: { email: data.email } });
-      if (existing) {
-        throw new ConflictException('Email already in use');
-      }
-    }
-
     const updated = await this.prisma.user.update({
       where: { id: userId },
-      data: {
-        ...(data.name !== undefined && { name: data.name }),
-        ...(data.email !== undefined && { email: data.email }),
-      },
+      data: { name: name.trim() },
       select: { id: true, email: true, name: true },
     });
 

@@ -44,6 +44,10 @@ export class ApiService {
     return this.http.delete(`/api/biomarkers/${id}`);
   }
 
+  deleteAllBiomarkers() {
+    return this.http.delete('/api/biomarkers');
+  }
+
   mergeBiomarkers(sourceBiomarkerIds: number[], targetBiomarkerId: number, newDisplayName: string) {
     return this.http.post('/api/biomarkers/merge', {
       source_biomarker_ids: sourceBiomarkerIds,
@@ -99,7 +103,7 @@ export class ApiService {
   }
 
   // Profile
-  updateProfile(data: { name: string; email: string }) {
+  updateProfile(data: { name: string }) {
     return this.http.put('/api/auth/profile', data);
   }
 }

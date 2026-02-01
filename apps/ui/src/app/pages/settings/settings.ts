@@ -1,4 +1,4 @@
-import { Component, effect, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, signal, linkedSignal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -29,12 +29,12 @@ import { AuthService } from '../../services/auth.service';
         <mat-card-content>
           <mat-form-field appearance="outline" class="full-width">
             <mat-label>Name</mat-label>
-            <input matInput [(ngModel)]="name" />
+            <input matInput [ngModel]="name()" (ngModelChange)="name.set($event)" />
           </mat-form-field>
 
           <mat-form-field appearance="outline" class="full-width">
             <mat-label>Email</mat-label>
-            <input matInput [(ngModel)]="email" type="email" />
+            <input matInput [value]="email()" disabled type="email" />
           </mat-form-field>
 
           @if (message()) {
@@ -44,7 +44,7 @@ import { AuthService } from '../../services/auth.service';
           }
         </mat-card-content>
         <mat-card-actions align="end">
-          <button mat-flat-button color="primary" (click)="save()" [disabled]="saving()">
+          <button mat-flat-button color="primary" (click)="save()" [disabled]="saving() || !name().trim()">
             <mat-icon>save</mat-icon> Save Changes
           </button>
         </mat-card-actions>
@@ -60,33 +60,20 @@ import { AuthService } from '../../services/auth.service';
     .success { color: #4caf50; margin-top: 8px; }
   `,
 })
-export class SettingsComponent implements OnInit {
+export class SettingsComponent {
   private api = inject(ApiService);
   private authService = inject(AuthService);
 
-  name = '';
-  email = '';
+  name = linkedSignal(() => this.authService.user()?.name ?? '');
+  email = computed(() => this.authService.user()?.email ?? '');
   saving = signal(false);
   message = signal('');
   messageType = signal<'error' | 'success'>('success');
 
-  constructor() {
-    effect(() => {
-      const user = this.authService.user();
-      if (user) {
-        this.name = user.name || '';
-        this.email = user.email || '';
-      }
-    });
-  }
-
-  ngOnInit() {}
-
-
   save() {
     this.saving.set(true);
     this.message.set('');
-    this.api.updateProfile({ name: this.name, email: this.email }).subscribe({
+    this.api.updateProfile({ name: this.name() }).subscribe({
       next: () => {
         this.saving.set(false);
         this.message.set('Profile updated successfully.');

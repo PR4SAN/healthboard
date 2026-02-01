@@ -42,6 +42,11 @@ export class BiomarkersController {
     return this.biomarkersService.update(req.user.userId, id, body);
   }
 
+  @Delete()
+  removeAll(@Request() req: { user: { userId: number } }) {
+    return this.biomarkersService.removeAll(req.user.userId);
+  }
+
   @Delete(':id')
   remove(
     @Request() req: { user: { userId: number } },
